@@ -106,6 +106,7 @@ SENSOR_WORKING_TIME: Final = "working_time"
 SENSOR_STANDBY_TIME: Final = "standby_time"
 SENSOR_SESSION_COUNT: Final = "session_count"
 SENSOR_LAST_JOB_OUTCOME: Final = "last_job_outcome"
+SENSOR_LID_SENSOR: Final = "lid_sensor"
 
 BINARY_SENSOR_RUNNING: Final = "running"
 BINARY_SENSOR_ALARM: Final = "alarm"
@@ -113,6 +114,8 @@ BINARY_SENSOR_CONNECTION: Final = "connection"
 BINARY_SENSOR_PAUSED: Final = "paused"
 BINARY_SENSOR_LAST_JOB_ABORTED: Final = "last_job_aborted"
 BINARY_SENSOR_JOB_ARMED: Final = "job_armed"
+BINARY_SENSOR_LID_DETECTION: Final = "lid_detection"
+BINARY_SENSOR_LID: Final = "lid"
 
 LIGHT_FILL_LIGHT: Final = "fill_light"
 

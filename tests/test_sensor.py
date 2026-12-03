@@ -56,6 +56,7 @@ async def test_all_expected_sensors_created(
         "working_time",
         "standby_time",
         "session_count",
+        "lid_sensor",
         "job_file",
         "position_x",
         "position_y",
