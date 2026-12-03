@@ -105,7 +105,12 @@ All entities are created automatically per device.
 | Alarm | Machine reports an alarm (e.g. lid open) |
 | Job armed | Job preloaded, waiting for physical Start button |
 | Last job aborted | Previous job ended via Stop (sticky) |
+| Lid | Lid is open (live from the `M53` lid events, plus the polled lid sensor) |
+| Lid detection | The firmware's lid safety check (`M802`) is enabled. It is re-enabled at every power-up |
 | Connection | WebSocket is connected *(diagnostic)* |
+
+The diagnostic **Lid sensor** sensor shows the raw lid sensor value (`M25` `T`): `0` closed, `3` open. Any
+other value means the lid sensors disagree, which is useful for tracking down a flaky lid sensor.
 
 ### Controls
 

@@ -1010,6 +1010,23 @@ The S1 logs show this switching happening dozens of times per session.
 During job execution, the GD32 owns the SD card to read gcode; during
 idle and file transfers, the ESP32 owns it for the HTTP file server.
 
+### 5.12 `M802` lid detection and the `M25` lid sensor ✅ (2026-11-29 / 2026-12-02)
+
+Firmware V40.32.015.2025.01 B10 (sub V40.32.013.2224.01 B1):
+
+| Frame | Meaning |
+|---|---|
+| `M802` → `M802 S0` | Lid detection **enabled** (factory default) |
+| `M802` → `M802 S1` | Lid detection **disabled**: a job runs and is not stopped with the lid open (`M222` stays `S14`) |
+| `M802 S1` / `M802 S0` | Writes; the reply echoes the new value. Work over USB serial and over the WebSocket (text frame ending in `\n`) |
+
+The setting does **not** survive a power cycle: after a reboot `M802` reads `S0` again. Meaning from xTool
+support article 1147.
+
+`M25` `T` field, sampled every 10 s during a job and the lid openings around it: `T0` with the lid closed,
+`T3` with it open, in step with the `M53 B1` / `M53 B0` events. Values 1 and 2 were not seen; the guess is two
+lid sensors as a bitmask, so 1 or 2 would mean one sensor reads open while the other reads closed.
+
 ---
 
 ## 6. Workflows we've decoded

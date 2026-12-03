@@ -179,6 +179,7 @@ class XToolS1Coordinator(DataUpdateCoordinator[XToolS1State]):
         self._http_ok_at: float | None = None
         self._http_failing_since: float | None = None
         self._last_stats_poll: float = 0.0
+        self._last_lid_detection_poll: float = 0.0
         self._last_logfile_poll: float = 0.0
         self._last_debug_export_at: str | None = None
         self._last_debug_export_url: str | None = None
@@ -334,6 +335,7 @@ class XToolS1Coordinator(DataUpdateCoordinator[XToolS1State]):
                 state = await self._normal_tick()
         finally:
             await self._maybe_poll_stats()
+            await self._maybe_poll_lid()
             await self._maybe_poll_logfile()
         return state
 
@@ -427,6 +429,27 @@ class XToolS1Coordinator(DataUpdateCoordinator[XToolS1State]):
             return
         self._last_stats_poll = now
 
+    async def _maybe_poll_lid(self) -> None:
+        """Read the lid sensor every tick and the lid-detection setting
+        when it is unknown (e.g. after a power-up, which resets it to
+        enabled) or every :data:`STATS_POLL_INTERVAL` seconds.
+
+        Only while the WebSocket is up: the answers arrive there.
+        """
+        if not self.client.connected:
+            return
+        now = time.monotonic()
+        detection = (
+            self.client.state.lid_detection_enabled is None
+            or now - self._last_lid_detection_poll >= STATS_POLL_INTERVAL
+        )
+        try:
+            await self.client.request_lid_state(detection=detection)
+        except XToolS1ConnectionError:
+            return
+        if detection:
+            self._last_lid_detection_poll = now
+
     async def _maybe_poll_logfile(self) -> None:
         """Parse per-tool counters from logs.txt and truncate if too large.
 
@@ -518,6 +541,12 @@ class XToolS1Coordinator(DataUpdateCoordinator[XToolS1State]):
             alarm_present=False,
             m22_state=None,
             m323_ack_count=0,
+            # Unknown while off; the firmware re-enables lid detection at
+            # power-up, and it is read again on the next connect.
+            lid_detection_enabled=None,
+            lid_flags_raw=None,
+            lid_sensor_value=None,
+            lid_open=None,
         )
 
     async def async_shutdown(self) -> None:

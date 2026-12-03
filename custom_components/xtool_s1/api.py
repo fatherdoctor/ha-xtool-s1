@@ -112,6 +112,12 @@ _M303_RE = re.compile(r"X([+-]?\d+\.\d+)\s+Y([+-]?\d+\.\d+)")
 # M222 work-state in push form: ``Sxx``.
 _M222_RE = re.compile(r"S(\S+)")
 
+# M802 lid-detection setting: ``S0`` (enabled) or ``S1`` (disabled).
+_M802_RE = re.compile(r"S(\d+)")
+
+# M25 five-flag payload: ``X1,Y1,Z1,T0,B0``.
+_M25_RE = re.compile(r"([A-Z])(\d+)")
+
 
 # --- exceptions -------------------------------------------------------------
 
@@ -190,6 +196,20 @@ class XToolS1State:
     # Alarm
     alarm_raw: str | None = None
     alarm_present: bool = False
+
+    # Lid (door) safety. None = not read yet / device off.
+    # M802 is the lid-detection setting: ``S0`` = enabled (factory
+    # default, and what the firmware restores at every power-up), ``S1``
+    # = disabled. Only reported on request.
+    lid_detection_enabled: bool | None = None
+    # M25 is a five-flag payload ``X1,Y1,Z1,T0,B0``; ``T`` is the lid
+    # sensor value (0 = closed, 3 = open; 1 or 2 would mean the lid
+    # sensors disagree). Only reported on request.
+    lid_flags_raw: str | None = None
+    lid_sensor_value: int | None = None
+    # Lid open/closed, from the pushed ``M53 B1`` / ``M53 B0`` events or a
+    # non-zero M25 ``T``.
+    lid_open: bool | None = None
 
     # M22 secondary job-state indicator. Verified values:
     #   "S0" = idle / between jobs
@@ -390,6 +410,23 @@ def _parse_m2008_payload(value: str) -> dict[str, int]:
     return out
 
 
+def _parse_m25_payload(value: str) -> dict[str, Any]:
+    """Parse an ``M25`` flag payload such as ``X1,Y1,Z1,T0,B0``.
+
+    Only ``T`` has a known meaning: the lid sensor value, which reads
+    ``T0`` with the lid closed and ``T3`` with it open (observed
+    2026-12-02, firmware V40.32.015). A non-zero value counts as open.
+    """
+    flags = {m.group(1): int(m.group(2)) for m in _M25_RE.finditer(value)}
+    if not flags:
+        return {}
+    out: dict[str, Any] = {"lid_flags_raw": value.strip()}
+    if "T" in flags:
+        out["lid_sensor_value"] = flags["T"]
+        out["lid_open"] = flags["T"] != 0
+    return out
+
+
 # --- client -----------------------------------------------------------------
 
 StateCallback = Callable[[XToolS1State], None]
@@ -427,6 +464,7 @@ class XToolS1Client:
         self._raw_protocol_frames: deque[RawProtocolFrame] = deque(
             maxlen=RAW_PROTOCOL_RING_BUFFER_SIZE
         )
+        self._background_tasks: set[asyncio.Task[None]] = set()
 
     # -- properties -----------------------------------------------------
 
@@ -673,6 +711,34 @@ class XToolS1Client:
         without spamming the device.
         """
         await self.send_command_http("M2008")
+
+    async def request_lid_state(self, *, detection: bool) -> None:
+        """Ask for the lid sensor flags (``M25``) and optionally the
+        lid-detection setting (``M802``).
+
+        Both are bare reads (an M-code with no arguments is a read, see
+        ``docs/PROTOCOL.md`` §5.5h); the device answers on the
+        WebSocket. Neither is pushed spontaneously, so the coordinator
+        polls them.
+        """
+        await self._send("M25\n")
+        if detection:
+            await self._send("M802\n")
+
+    def _schedule_lid_refresh(self) -> None:
+        """Read ``M25`` again right after a lid event (fire and forget)."""
+        if not self.connected:
+            return
+        task = asyncio.get_running_loop().create_task(self._send_quietly("M25\n"))
+        self._background_tasks.add(task)
+        task.add_done_callback(self._background_tasks.discard)
+
+    async def _send_quietly(self, text: str) -> None:
+        """Send a read; a dropped connection is handled by the coordinator."""
+        try:
+            await self._send(text)
+        except XToolS1ConnectionError:
+            return
 
     # -- HTTP gateway (port 8080) --------------------------------------
 
@@ -967,6 +1033,28 @@ class XToolS1Client:
 
         if head == "M98":
             return _parse_m98_payload(tail)
+
+        if head == "M802":
+            # ``M802 S0`` = lid detection enabled, ``M802 S1`` = disabled
+            # (xTool support article 1147; verified read and write on a
+            # real S1 2026-11-29).
+            match = _M802_RE.search(tail)
+            if not match:
+                return {}
+            return {"lid_detection_enabled": match.group(1) == "0"}
+
+        if head == "M25":
+            return _parse_m25_payload(tail)
+
+        if head == "M53":
+            # Hardware event bus. ``B1`` = lid opened, ``B0`` = lid closed;
+            # other events are not mapped here. A lid event also triggers
+            # a fresh ``M25`` read so the raw sensor value follows the lid.
+            event = tail.strip().upper()
+            if event in ("B0", "B1"):
+                self._schedule_lid_refresh()
+                return {"lid_open": event == "B1"}
+            return {}
 
         if head == "M15":
             # ``M15 A1 S0`` = light physically off (standby/pause)

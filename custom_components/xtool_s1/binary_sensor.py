@@ -20,6 +20,8 @@ from .const import (
     BINARY_SENSOR_CONNECTION,
     BINARY_SENSOR_JOB_ARMED,
     BINARY_SENSOR_LAST_JOB_ABORTED,
+    BINARY_SENSOR_LID,
+    BINARY_SENSOR_LID_DETECTION,
     BINARY_SENSOR_PAUSED,
     BINARY_SENSOR_RUNNING,
     RUNNING_WORK_STATES,
@@ -34,7 +36,7 @@ PARALLEL_UPDATES = 0
 class XToolS1BinarySensorDescription(BinarySensorEntityDescription):
     """Describes an xTool S1 binary sensor."""
 
-    is_on_fn: Callable[[XToolS1State], bool]
+    is_on_fn: Callable[[XToolS1State], bool | None]
 
 
 def _running_is_on(state: XToolS1State) -> bool:
@@ -88,6 +90,16 @@ def _job_armed_is_on(state: XToolS1State) -> bool:
     )
 
 
+def _lid_detection_is_on(state: XToolS1State) -> bool | None:
+    """Lid detection is enabled (M802 S0); None until it has been read."""
+    return state.lid_detection_enabled
+
+
+def _lid_is_on(state: XToolS1State) -> bool | None:
+    """The lid is open (M53 B1, or a non-zero M25 lid sensor value)."""
+    return state.lid_open
+
+
 BINARY_SENSOR_DESCRIPTIONS: tuple[XToolS1BinarySensorDescription, ...] = (
     XToolS1BinarySensorDescription(
         key=BINARY_SENSOR_RUNNING,
@@ -110,6 +122,17 @@ BINARY_SENSOR_DESCRIPTIONS: tuple[XToolS1BinarySensorDescription, ...] = (
         key=BINARY_SENSOR_JOB_ARMED,
         translation_key=BINARY_SENSOR_JOB_ARMED,
         is_on_fn=_job_armed_is_on,
+    ),
+    XToolS1BinarySensorDescription(
+        key=BINARY_SENSOR_LID,
+        translation_key=BINARY_SENSOR_LID,
+        device_class=BinarySensorDeviceClass.OPENING,
+        is_on_fn=_lid_is_on,
+    ),
+    XToolS1BinarySensorDescription(
+        key=BINARY_SENSOR_LID_DETECTION,
+        translation_key=BINARY_SENSOR_LID_DETECTION,
+        is_on_fn=_lid_detection_is_on,
     ),
     XToolS1BinarySensorDescription(
         key=BINARY_SENSOR_ALARM,
