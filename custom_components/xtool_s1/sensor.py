@@ -30,6 +30,7 @@ from .const import (
     SENSOR_FIRMWARE_VERSION,
     SENSOR_JOB_FILE,
     SENSOR_LAST_JOB_OUTCOME,
+    SENSOR_LID_SENSOR,
     SENSOR_LIGHT_BRIGHTNESS,
     SENSOR_POSITION_X,
     SENSOR_POSITION_Y,
@@ -256,6 +257,14 @@ SENSOR_DESCRIPTIONS: tuple[XToolS1SensorDescription, ...] = (
         translation_key=SENSOR_SESSION_COUNT,
         state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda s: s.session_count,
+    ),
+    XToolS1SensorDescription(
+        # Raw lid sensor value (M25 ``T``): 0 = closed, 3 = open. A value in
+        # between could mean the two lid sensors disagree (not yet seen).
+        key=SENSOR_LID_SENSOR,
+        translation_key=SENSOR_LID_SENSOR,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda s: s.lid_sensor_value,
     ),
     XToolS1SensorDescription(
         key=SENSOR_JOB_FILE,

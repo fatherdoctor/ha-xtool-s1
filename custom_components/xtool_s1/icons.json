@@ -92,6 +92,9 @@
       },
       "light_brightness": {
         "default": "mdi:lightbulb-on-outline"
+      },
+      "lid_sensor": {
+        "default": "mdi:magnet"
       }
     },
     "binary_sensor": {
@@ -112,6 +115,12 @@
       },
       "connection": {
         "default": "mdi:lan-connect"
+      },
+      "lid_detection": {
+        "default": "mdi:shield-check",
+        "state": {
+          "off": "mdi:shield-off"
+        }
       }
     },
     "light": {

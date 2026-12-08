@@ -279,6 +279,7 @@ def _make_fake_client() -> MagicMock:
     client.probe_initial_state = AsyncMock(return_value=XToolS1State())
     client.fetch_mac_http = AsyncMock(return_value="aa:bb:cc:dd:ee:ff")
     client.request_stats = AsyncMock()
+    client.request_lid_state = AsyncMock()
     client.fetch_logfile_size = AsyncMock(return_value=None)
     client.fetch_logfile_tail = AsyncMock(return_value=None)
     client.truncate_logfile = AsyncMock()
