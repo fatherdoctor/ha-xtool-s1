@@ -153,6 +153,9 @@
       },
       "light_brightness": {
         "name": "Innenraumbeleuchtung"
+      },
+      "lid_sensor": {
+        "name": "Deckelsensor"
       }
     },
     "binary_sensor": {
@@ -173,6 +176,12 @@
       },
       "connection": {
         "name": "Verbindung"
+      },
+      "lid": {
+        "name": "Deckel"
+      },
+      "lid_detection": {
+        "name": "Deckelerkennung"
       }
     },
     "light": {

@@ -153,6 +153,9 @@
       },
       "light_brightness": {
         "name": "Light brightness"
+      },
+      "lid_sensor": {
+        "name": "Lid sensor"
       }
     },
     "binary_sensor": {
@@ -173,6 +176,12 @@
       },
       "connection": {
         "name": "Connection"
+      },
+      "lid": {
+        "name": "Lid"
+      },
+      "lid_detection": {
+        "name": "Lid detection"
       }
     },
     "light": {
