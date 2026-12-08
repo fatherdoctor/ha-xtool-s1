@@ -199,7 +199,22 @@ async def test_poll_lid_swallows_connection_error(hass: HomeAssistant) -> None:
         side_effect=XToolS1ConnectionError("x")
     )
     await coordinator._maybe_poll_lid()
-    assert coordinator._last_lid_detection_poll == 0.0
+    assert coordinator._last_lid_detection_poll is None
+
+
+@pytest.mark.asyncio
+async def test_poll_lid_reads_detection_after_reconnect(hass: HomeAssistant) -> None:
+    """A new connection reads the setting again, even when the cached one is
+    recent: a short power cycle re-enables lid detection on the laser."""
+    coordinator = _coordinator(hass, connected=True)
+    coordinator.client.state = XToolS1State(lid_detection_enabled=False)
+    coordinator._last_lid_detection_poll = time.monotonic()
+    coordinator._note_connected()
+    await coordinator._maybe_poll_lid()
+    coordinator.client.request_lid_state.assert_awaited_once_with(detection=True)
+    coordinator.client.request_lid_state.reset_mock()
+    await coordinator._maybe_poll_lid()
+    coordinator.client.request_lid_state.assert_awaited_once_with(detection=False)
 
 
 @pytest.mark.asyncio

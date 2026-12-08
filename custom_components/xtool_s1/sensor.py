@@ -259,8 +259,8 @@ SENSOR_DESCRIPTIONS: tuple[XToolS1SensorDescription, ...] = (
         value_fn=lambda s: s.session_count,
     ),
     XToolS1SensorDescription(
-        # Raw lid sensor value (M25 ``T``): 0 = closed, 3 = open. Values in
-        # between point at a lid sensor that disagrees with the other.
+        # Raw lid sensor value (M25 ``T``): 0 = closed, 3 = open. A value in
+        # between could mean the two lid sensors disagree (not yet seen).
         key=SENSOR_LID_SENSOR,
         translation_key=SENSOR_LID_SENSOR,
         entity_category=EntityCategory.DIAGNOSTIC,

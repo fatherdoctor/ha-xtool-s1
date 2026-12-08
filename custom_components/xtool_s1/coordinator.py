@@ -179,7 +179,8 @@ class XToolS1Coordinator(DataUpdateCoordinator[XToolS1State]):
         self._http_ok_at: float | None = None
         self._http_failing_since: float | None = None
         self._last_stats_poll: float = 0.0
-        self._last_lid_detection_poll: float = 0.0
+        # None: read the lid-detection setting on the next poll.
+        self._last_lid_detection_poll: float | None = None
         self._last_logfile_poll: float = 0.0
         self._last_debug_export_at: str | None = None
         self._last_debug_export_url: str | None = None
@@ -283,6 +284,9 @@ class XToolS1Coordinator(DataUpdateCoordinator[XToolS1State]):
         self._connected_at = time.monotonic()
         self._backoff_index = 0
         self._next_reconnect_at = None
+        # A short power cycle re-enables lid detection on the laser while the
+        # cached state still holds the old setting, so read it again.
+        self._last_lid_detection_poll = None
 
     def _note_disconnected(self, *, kicked: bool) -> None:
         """Schedule the next reconnect according to the backoff ladder."""
@@ -431,8 +435,9 @@ class XToolS1Coordinator(DataUpdateCoordinator[XToolS1State]):
 
     async def _maybe_poll_lid(self) -> None:
         """Read the lid sensor every tick and the lid-detection setting
-        when it is unknown (e.g. after a power-up, which resets it to
-        enabled) or every :data:`STATS_POLL_INTERVAL` seconds.
+        when it is unknown, on the first poll after each new connection
+        (a power-up resets it to enabled), or every
+        :data:`STATS_POLL_INTERVAL` seconds.
 
         Only while the WebSocket is up: the answers arrive there.
         """
@@ -440,7 +445,8 @@ class XToolS1Coordinator(DataUpdateCoordinator[XToolS1State]):
             return
         now = time.monotonic()
         detection = (
-            self.client.state.lid_detection_enabled is None
+            self._last_lid_detection_poll is None
+            or self.client.state.lid_detection_enabled is None
             or now - self._last_lid_detection_poll >= STATS_POLL_INTERVAL
         )
         try:

@@ -109,8 +109,8 @@ All entities are created automatically per device.
 | Lid detection | The firmware's lid safety check (`M802`) is enabled. It is re-enabled at every power-up |
 | Connection | WebSocket is connected *(diagnostic)* |
 
-The diagnostic **Lid sensor** sensor shows the raw lid sensor value (`M25` `T`): `0` closed, `3` open. Any
-other value means the lid sensors disagree, which is useful for tracking down a flaky lid sensor.
+The diagnostic **Lid sensor** sensor shows the raw lid sensor value (`M25` `T`): `0` closed, `3` open. Other
+values have not been seen; one could mean the two lid sensors disagree, which helps to find a flaky lid sensor.
 
 ### Controls
 

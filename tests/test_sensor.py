@@ -106,6 +106,7 @@ async def test_all_expected_sensors_created(
         "position_y",
         "position_z",
         "probe_z",
+        "lid_sensor",
     }
     for key, entry_obj in sensors.items():
         if key in diag:
